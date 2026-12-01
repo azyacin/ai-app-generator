@@ -14,6 +14,7 @@ import subprocess
 
 from app.config import DEFAULT_OUTPUT_DIR
 from app.models.state import ProjectState
+from app.services.observability import traced
 from app.services.tracing import trace_logger
 
 
@@ -197,6 +198,7 @@ def devops_finalize(state: ProjectState) -> ProjectState:
 # Git helpers
 # ---------------------------------------------------------------------------
 
+@traced("git", "tool")
 def _run_git(repo_path: str, args: list[str]) -> str:
     """Run a git command and return stdout. Non-fatal on errors."""
     try:
@@ -213,6 +215,7 @@ def _run_git(repo_path: str, args: list[str]) -> str:
         return ""
 
 
+@traced("gh_create_repo", "tool")
 def _create_github_repo(repo_path: str, app_name: str, architecture: dict) -> str:
     """Create a GitHub repository using gh CLI. Returns repo URL or empty string."""
     description = architecture.get("description", "Generated web application")

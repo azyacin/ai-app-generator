@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.graph.pipeline import compile_graph
 from app.models.state import ProjectState
+from app.services import observability
 from app.services.session import get_session, update_session
 from app.services.tracing import trace_logger
 
@@ -17,7 +18,17 @@ def run_pipeline_async(session_id: str, specs: str) -> ProjectState:
         raise ValueError(f"Session {session_id} not found")
 
     app = compile_graph()
-    final_state = app.invoke(state)
+    with observability.trace_session(session_id), observability.span(
+        "pipeline.invoke",
+        kind="agent",
+        attributes={
+            "gen_ai.operation.name": "invoke_workflow",
+            "gen_ai.workflow.name": "app_generation_pipeline",
+            "gen_ai.conversation.id": session_id,
+        },
+    ):
+        final_state = app.invoke(state)
+    observability.flush()
     final_state["session_id"] = session_id
 
     update_session(session_id, final_state)

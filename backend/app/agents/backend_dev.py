@@ -9,6 +9,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from app.agents.llm import get_code_llm
 from app.models.state import ProjectState
+from app.services.observability import traced
 from app.services.tracing import trace_logger
 
 SYSTEM_PROMPT = """You are a senior Python backend developer. You generate production-ready
@@ -160,6 +161,7 @@ def run_backend_dev(state: ProjectState) -> ProjectState:
     return {**state, "generated_code": generated_code}
 
 
+@traced("fix_backend_dev", "agent")
 def fix_backend_dev(state: ProjectState) -> ProjectState:
     """Fix backend files based on reviewer errors — only files mentioned in errors."""
     errors = state.get("errors", [])

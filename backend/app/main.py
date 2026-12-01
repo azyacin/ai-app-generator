@@ -3,11 +3,13 @@
 import asyncio
 import json
 import traceback
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
+from app.services import observability
 from app.services.session import (
     create_session,
     get_session,
@@ -17,9 +19,19 @@ from app.services.session import (
 from app.services.tracing import trace_logger
 from app.config import get_llm_config, update_llm_config, AVAILABLE_MODELS
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    observability.init_from_config()
+    try:
+        yield
+    finally:
+        observability.close()
+
+
 app = FastAPI(
     title="Multi-Agent Web App Generator",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(

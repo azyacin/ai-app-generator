@@ -23,6 +23,7 @@ from app.tools.api_coherence import check_api_coherence
 from app.tools.consistency_checker import run_consistency_checker
 from app.config import DEFAULT_OUTPUT_DIR, MAX_QA_ITERATIONS
 from app.models.state import ProjectState
+from app.services.observability import traced
 from app.services.tracing import trace_logger
 
 console = Console()
@@ -1072,50 +1073,50 @@ def build_graph() -> StateGraph:
     wf = StateGraph(ProjectState)
 
     # Planning phase (runs once) — Architect includes product analysis
-    wf.add_node("architect", run_architect)
-    wf.add_node("sprint_planner", run_sprint_planner)
-    wf.add_node("initial_setup", _initial_setup)
+    wf.add_node("architect", traced("architect", "agent")(run_architect))
+    wf.add_node("sprint_planner", traced("sprint_planner", "agent")(run_sprint_planner))
+    wf.add_node("initial_setup", traced("initial_setup", "tool")(_initial_setup))
 
     # DevOps: git init + GitHub repo creation
-    wf.add_node("devops_init", devops_init)
+    wf.add_node("devops_init", traced("devops_init", "agent")(devops_init))
 
     # Sprint development phase (loops per sprint)
-    wf.add_node("setup_sprint_files", _setup_sprint_files)
-    wf.add_node("backend_dev", run_backend_dev)
+    wf.add_node("setup_sprint_files", traced("setup_sprint_files", "tool")(_setup_sprint_files))
+    wf.add_node("backend_dev", traced("backend_dev", "agent")(run_backend_dev))
     # resolve_python_imports removed — rules integrated into backend_dev prompt
-    wf.add_node("frontend_dev", run_frontend_dev)
-    wf.add_node("build_api_contract", _build_api_contract)
-    wf.add_node("frontend_safeguard", run_frontend_safeguard)
-    wf.add_node("resolve_imports", _resolve_missing_imports)
-    wf.add_node("api_coherence", check_api_coherence)
-    wf.add_node("consistency_checker", run_consistency_checker)
-    wf.add_node("reviewer", run_reviewer)
+    wf.add_node("frontend_dev", traced("frontend_dev", "agent")(run_frontend_dev))
+    wf.add_node("build_api_contract", traced("build_api_contract", "tool")(_build_api_contract))
+    wf.add_node("frontend_safeguard", traced("frontend_safeguard", "tool")(run_frontend_safeguard))
+    wf.add_node("resolve_imports", traced("resolve_imports", "tool")(_resolve_missing_imports))
+    wf.add_node("api_coherence", traced("api_coherence", "tool")(check_api_coherence))
+    wf.add_node("consistency_checker", traced("consistency_checker", "tool")(run_consistency_checker))
+    wf.add_node("reviewer", traced("reviewer", "agent")(run_reviewer))
 
     # DevOps: commit after each sprint
-    wf.add_node("devops_commit", devops_commit)
+    wf.add_node("devops_commit", traced("devops_commit", "agent")(devops_commit))
 
     # Test agent (runs once after all sprints)
-    wf.add_node("reset_for_tests", _reset_iteration_for_tests)
-    wf.add_node("test_agent", run_test_agent)
-    wf.add_node("inject_test_errors", _inject_test_errors)
+    wf.add_node("reset_for_tests", traced("reset_for_tests", "tool")(_reset_iteration_for_tests))
+    wf.add_node("test_agent", traced("test_agent", "agent")(run_test_agent))
+    wf.add_node("inject_test_errors", traced("inject_test_errors", "tool")(_inject_test_errors))
 
     # Fix loop (compilation errors — during sprints)
-    wf.add_node("increment_iteration", _increment_iteration)
-    wf.add_node("fix_code", _fix_code)
-    wf.add_node("post_fix_recheck", _post_fix_recheck)
+    wf.add_node("increment_iteration", traced("increment_iteration", "tool")(_increment_iteration))
+    wf.add_node("fix_code", traced("fix_code", "agent")(_fix_code))
+    wf.add_node("post_fix_recheck", traced("post_fix_recheck", "tool")(_post_fix_recheck))
 
     # Fix loop (test failures — separate loop, goes back to test_agent directly)
-    wf.add_node("test_fix_code", _fix_code)
-    wf.add_node("test_post_fix_recheck", _post_fix_recheck)
-    wf.add_node("test_increment", _increment_iteration)
+    wf.add_node("test_fix_code", traced("test_fix_code", "agent")(_fix_code))
+    wf.add_node("test_post_fix_recheck", traced("test_post_fix_recheck", "tool")(_post_fix_recheck))
+    wf.add_node("test_increment", traced("test_increment", "tool")(_increment_iteration))
 
     # Sprint advancement
-    wf.add_node("next_sprint", _next_sprint)
+    wf.add_node("next_sprint", traced("next_sprint", "tool")(_next_sprint))
 
     # Finalize + Documentation + DevOps finalize
-    wf.add_node("finalize", _finalize)
-    wf.add_node("doc_agent", run_doc_agent)
-    wf.add_node("devops_finalize", devops_finalize)
+    wf.add_node("finalize", traced("finalize", "tool")(_finalize))
+    wf.add_node("doc_agent", traced("doc_agent", "agent")(run_doc_agent))
+    wf.add_node("devops_finalize", traced("devops_finalize", "agent")(devops_finalize))
 
     # --- Edges ---
 

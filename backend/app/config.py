@@ -10,6 +10,10 @@ load_dotenv()
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
+# --- AgentTrace (optional observability; both must be set to enable, values come from the environment) ---
+AGENTTRACE_URL = os.getenv("AGENTTRACE_URL", "")
+AGENTTRACE_TOKEN = os.getenv("AGENTTRACE_TOKEN", "")
+
 # --- LLM Parameters (mutable at runtime via API) ---
 LLM_MAX_TOKENS = 16384
 

@@ -9,6 +9,7 @@ import logging
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_openai import ChatOpenAI
 
+from app.services.observability import llm_callbacks
 from app.config import (
     OPENROUTER_API_KEY,
     OPENROUTER_BASE_URL,
@@ -59,6 +60,7 @@ def get_main_llm() -> BaseChatModel:
         base_url=OPENROUTER_BASE_URL,
         temperature=cfg["temperature"],
         max_tokens=LLM_MAX_TOKENS,
+        callbacks=llm_callbacks(),
     )
 
 
@@ -73,4 +75,5 @@ def get_code_llm() -> BaseChatModel:
         base_url=OPENROUTER_BASE_URL,
         temperature=cfg["temperature"],
         max_tokens=LLM_MAX_TOKENS,
+        callbacks=llm_callbacks(),
     )

@@ -8,6 +8,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from app.agents.llm import get_code_llm
 from app.models.state import ProjectState
+from app.services.observability import traced
 from app.services.tracing import trace_logger
 
 SYSTEM_PROMPT = """You are a senior React/TypeScript frontend developer. You generate
@@ -184,6 +185,7 @@ def run_frontend_dev(state: ProjectState) -> ProjectState:
     return {**state, "generated_code": generated_code}
 
 
+@traced("fix_frontend_dev", "agent")
 def fix_frontend_dev(state: ProjectState) -> ProjectState:
     """Fix frontend files based on reviewer errors — only files mentioned in errors."""
     errors = state.get("errors", [])

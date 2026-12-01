@@ -13,6 +13,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from app.agents.llm import get_main_llm
 from app.models.state import ProjectState
+from app.services.observability import traced
 from app.services.tracing import trace_logger
 
 ERROR_ANALYSIS_PROMPT = """You are a senior full-stack developer debugging compilation errors.
@@ -91,6 +92,7 @@ def run_reviewer(state: ProjectState) -> ProjectState:
     return {**state, "errors": fix_instructions}
 
 
+@traced("compile_backend", "tool", fail_if=lambda r: "compile error" if r else None)
 def _compile_backend(repo_path: str) -> str | None:
     """Try to import the FastAPI app — catches all import/syntax/runtime errors."""
     backend_dir = os.path.join(repo_path, "backend")
@@ -123,6 +125,7 @@ def _compile_backend(repo_path: str) -> str | None:
         return f"Failed to run backend compilation: {e}"
 
 
+@traced("compile_frontend", "tool", fail_if=lambda r: "compile error" if r else None)
 def _compile_frontend(repo_path: str) -> str | None:
     """Run vite build to validate the frontend can actually be built."""
     frontend_dir = os.path.join(repo_path, "frontend")

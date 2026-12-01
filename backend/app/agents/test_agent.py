@@ -13,6 +13,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from app.agents.llm import get_code_llm, get_main_llm
 from app.models.state import ProjectState
+from app.services.observability import traced
 from app.services.tracing import trace_logger
 
 
@@ -353,6 +354,7 @@ def _clean_code(raw: str) -> str:
     return code
 
 
+@traced("run_pytest", "tool", fail_if=lambda r: "pytest failed" if (r or {}).get("failures") else None)
 def _run_pytest(backend_dir: str, test_files: list[str]) -> dict:
     """Run pytest and collect results."""
     # Build test file paths relative to backend_dir
